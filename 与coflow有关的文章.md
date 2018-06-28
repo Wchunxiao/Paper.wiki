@@ -1,4 +1,4 @@
-# Efficient Coflow Scheduling with Varys （Sigcomm14）
+# 1 Efficient Coflow Scheduling with Varys （Sigcomm14）
 1 这篇文章做的是调度coflow，关于coflow文中给出了很多衡量的标准，比如length，width，size，skew等，本文创新性的提出一个bottlenecks瓶颈的衡量标准。并在这个衡量标准基础上设计了SEBF+MADD的算法调度coflow。
 
  2 SEBF确定Varys要调度哪个coflow，而MADD则决定给这个要调度的coflow分配多少带宽。Varys首先调度瓶颈时间最小的coflow，确定调度顺序后，为coflow中的每个flow分配尽量小的带宽，因为决定一个coflow是否完成的永远是最晚完成的那个流，其他流完成的快慢并不会影响coflow的完成时间，基于此，就让每个flow都与完成时间最晚的flow相同时间完成。这样可以节约带宽，以分配给其他coflow的flow，完成系统角度的调度。太快的完成flow并没有好处，在截止时间前完成，coflow可以用最小的带宽满足deadline。由此可以看出Varys是基于整个系统层面的调度，不关心每个flow的性能优化，专注于整体的coflow调度。
@@ -8,7 +8,7 @@
 
  4 Varys还注重增大网络利用率，使用回填，利用未分配的带宽，在实际操作中实现较难。Varys设计是基于预先知道coflow的信息，在实际应用中也较难实现
 
-# Efficient Coflow Scheduling Without Prior Knowledge（Sigcomm 15）
+# 2 Efficient Coflow Scheduling Without Prior Knowledge（Sigcomm 15）
 1 这篇文章做的是在未知coflow信息时对coflow进行高效调度，也就是一种非透视的调度。Aalo设置了一系列优先级队列，根据coflow已经传输的数据量衡定coflow的优先级，每个优先级有一个阈值，不同优先级对列对应不用的阈值。一旦在这个优先级的coflow发送的数据量超过了阈值，则将其的优先级降级。在队列中采用FIFO顺序调度。旨在降低coflow的CCT并且保证饥饿自由。
 
 2 为什么要做未知先验信息的调度：预先知道coflow信息非常困难，数据一般在产生时就传输走了，很难知道具体大小，而且在一个coflow完成之前并不能确定包含的flow数量和传输终端。在数据中心实际情况下，预先知道coflow信息也是很难做到的，未知信息的Aalo调度能适应数据并行集群的动态和工作调度程序等，效率较高。
@@ -24,7 +24,11 @@
    我认为Aalo实现起来很有难度，难点在于多级反馈队列和依赖结合起来，一旦flow之间存在依赖，那么有父子关系的flow就不能进入同一个队列，当父flow完成之后，子flow才可以进入队列，而且基于coflow的总发送量进行优先级降级的具体实现方法，文中也没有提及，将依赖和多级队列的优先级调度结合起来是难点。
 
 4 确定理想的多级反馈队列个数和阈值很难。增加队列过多，可能使性能退化成和公平共享一样，增大CCT，队列个数应足够小，避免过度的协调开销。 和Varys对比，Varys只关注大流，会为小流引入很大的协同开销，性能并不好，Aalo对小流来说，性能较好。Varys的高效调度器需要先验coflow信息（例如流量大小）并忽略集群动态，如流水线，任务失败和推测执行，这限制了它们的适用性。Aalo可以有效地调度coflows而无需任何先验coflow信息，并且仍然可以得到非常接近Varys的性能
-# Leveraging Endpoint Flexibility When Scheduling Coflows across Geo-distributed Datacenters（INFOCOM18）
-关于coflow调度的大部分工作，都是假设flow的终端是固定的，这样在调度coflow减小CCT方面带来的性能优化比较有限，尤其是在跨地域分布的数据中心之间进行coflow的调度。这篇文章就是要混合进行flow终端放置和coflow调度。实际上，coflow内部流的目的端点无须固定在特定的位置上，流的终端与相应的reduce任务有关，可以改变reduce任务的位置（哪有可用的资源就放哪）进而改变流的终端。
-这篇文章中先提出了一个近似算法，先为单个coflow给出调度策略和放置方法，在基于单个coflow的方案给出高效的在线算法，解决多个coflow动态到达时的终端放置和调策略，以减小CCT。关于这个问题，有两个挑战，一是coflow的放置策略会直接决定链路中流量大小，很难获得最佳的放置策略。二是未到达coflow的信息未知而且很难预测，难以保证目前的放置方法和调度策略不会损害未来coflow的性能。在为调度单个coflow时，（松弛问题，由P2->P3）为每个reduce任务选择数据中心i设置概率，然后重修调节带宽，求出CCT的下界和上界。
+# 3 Leveraging Endpoint Flexibility When Scheduling Coflows across Geo-distributed Datacenters（INFOCOM18）
+关于coflow调度的大部分工作，主要是通过调度coflow内部的流，减少CCT。但是现有工作都是假设flow的终端是固定的，这样在调度coflow减小CCT方面带来的性能优化比较有限，尤其是在跨地域分布的数据中心之间进行coflow的调度。实际上，coflow内部流的目的断电无需固定在特定位置上，因为一个coflow内部流的端点是与对应作业的reduce任务想关联的，而每个reduce任务可以放在任意有足够资源的数据中心中。因此coflow内部流的端点可以改变reduce任务的位置（哪有可用的资源就放哪）进而改变流的终端。这篇文章就是要混合进行flow终端放置和coflow调度，这个问题称为P1。
+
+这篇文章中先提出了一个近似算法，先为单个coflow给出调度策略和放置方法，即问题P2，在基于单个coflow的方案给出高效的在线算法，解决多个coflow动态到达时的终端放置和调策略，以减小CCT。关于这个问题，有两个挑战，一是coflow的放置策略会直接决定链路中流量大小，很难获得最佳的放置策略。二是未到达coflow的信息未知而且很难预测，难以保证目前的放置方法和调度策略不会损害未来coflow的性能。在为调度单个coflow时，（松弛问题，由P2->P3）为每个reduce任务选择数据中心i设置概率（0或1），然后重修调节带宽，求出CCT的下界和上界。在解决问题P2时，因为它是ILP问题，是NP-hard问题，所以我们将其松弛为P3（LP问题），最后要保证所求出的解对ILP问题是一个可行解。
+
 当网络中有多个coflow到达时，每新到达一个coflow就调用之前的算法，为该coflow进行任务放置和带宽分配。给每个coflow分配权重因子，再根据权重因子调节每个coflow的带宽，将剩余带宽用完。这种按权重共享策略本质上能够保证coflow的公平，大的coflow能够得到更多的带宽，小的coflow得到的带宽相对较少。
+
+最后我们用竞争比，即不同问题的CCT之比来说明我们的松弛和算法是正确且有效的。
