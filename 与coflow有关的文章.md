@@ -32,7 +32,7 @@
 当网络中有多个coflow到达时，每新到达一个coflow就调用之前的算法，为该coflow进行任务放置和带宽分配。给每个coflow分配权重因子，再根据权重因子调节每个coflow的带宽，将剩余带宽用完。这种按权重共享策略本质上能够保证coflow的公平，大的coflow能够得到更多的带宽，小的coflow得到的带宽相对较少。
 
 最后我们用竞争比，即不同问题的CCT之比来说明我们的松弛和算法是正确且有效的。
-# Optimizing Coflow Completion Times with Utility Max-Min Fairness
+#4 Optimizing Coflow Completion Times with Utility Max-Min Fairness
 所有现有的关于coflow调度的工作都在平等地对待竞争coflows以最小化CCT，或者至多根据它们是否有最后期限来区分它们。这种缺乏细粒度的分化不能满足coflow对其CCT的多样化要求。在这篇文章中，作者提出效用（Utility）的概念，量化不同coflow对CCT的敏感程度，并用效用模拟函数来模拟不同的效用，为CCT敏感程度更高的流分配更多的网络资源，使其获得更高的效用，同时要满足max-min公平，当然这其中可能会导致CCT变长。  
 
 首先，作者对网络中的流进行了更细粒度的划分，有时间敏感型的流，而且敏感程度各不相同，使用非递增的函数来模拟时间敏感型流的效用，也就是说，coflow中flow的效用会随着完成时间的增加逐渐变小，而我们的目的正是最大化coflow的效用；还有时间不敏感型的流，效用是常值函数，还有截止时间关键型的流，截止时间之前，效用是常数，一旦过了截止时间，效用为0。
